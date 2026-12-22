@@ -302,6 +302,35 @@ test_mapToTranscripts_range_order <- function()
     checkTrue(start(ans) == 2036L)
 }
 
+test_orderElementsByTranscription_empty_elements <- function()
+{
+    ## https://github.com/Bioconductor/GenomicFeatures/issues/54
+    ## A zero-width (empty) list element that is not the last one used to
+    ## misalign 'from'/'by' (via recycling) in .orderElementsByTranscription(),
+    ## causing a later, non-empty element to be duplicated onto an earlier
+    ## one's positions.
+    grl <- GRangesList(
+        "3" = GRanges("chr1", IRanges(c(12228, 12698), c(12645, 13220)),
+                       strand="+"),
+        "4" = GRanges(),
+        "7" = GRanges("chr1", IRanges(c(322229, 324346), c(324287, 324438)),
+                       strand="+")
+    )
+    ord_grl <- GenomicFeatures:::.orderElementsByTranscription(grl)
+
+    checkIdentical(start(ord_grl[["3"]]), c(12228L, 12698L))
+    checkIdentical(end(ord_grl[["3"]]), c(12645L, 13220L))
+    checkIdentical(length(ord_grl[["4"]]), 0L)
+    checkIdentical(start(ord_grl[["7"]]), c(322229L, 324346L))
+    checkIdentical(end(ord_grl[["7"]]), c(324287L, 324438L))
+
+    ## mapToTranscripts() must map to the correct (non-empty) transcript,
+    ## not to an earlier one whose positions got misaligned onto it.
+    gr <- GRanges("chr1", IRanges(324400, width=1), strand="+")
+    ans <- mapToTranscripts(gr, grl)
+    checkIdentical(as.character(seqnames(ans)), "7")
+}
+
 test_mapToTranscripts_span_introns <- function()
 {
     x <- GRanges("chr1", IRanges(start=c(11, 11, 21, 11, 40),

@@ -42,13 +42,21 @@ setGeneric("pmapFromTranscripts", signature=c("x", "transcripts"),
     gr <- unlist(x, use.names = FALSE)
     idx <- order(togroup(part), start(gr))
     gr <- gr[idx]
-    ## handle zero-width ranges
-    pstart <- start(part)[width(part) != 0L]
-    pend <- end(part)[width(part) != 0L]
+    ## handle zero-width ranges: 'pstart'/'pend'/'neg' below are computed
+    ## only for the non-empty list elements, so 'pwidth' (passed to
+    ## sequence() as the per-element lengths) must be filtered the same
+    ## way. Passing the unfiltered width(part) here used to misalign
+    ## 'from'/'by' with the wrong list elements (via recycling) whenever
+    ## a zero-width element was not the very last one. See
+    ## https://github.com/Bioconductor/GenomicFeatures/issues/54
+    wnz <- width(part) != 0L
+    pstart <- start(part)[wnz]
+    pend <- end(part)[wnz]
+    pwidth <- width(part)[wnz]
 
     neg <- strand(gr)[pstart] == "-"
-    ord <- sequence(width(part), from=ifelse(neg, pend, pstart),
-                                 by=ifelse(neg, -1L, 1L))
+    ord <- sequence(pwidth, from=ifelse(neg, pend, pstart),
+                            by=ifelse(neg, -1L, 1L))
     res <- relist(gr[ord], x)
     res@unlistData$unordered <- original[idx[ord]]
     res

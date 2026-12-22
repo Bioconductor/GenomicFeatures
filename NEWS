@@ -1,3 +1,18 @@
+CHANGES IN VERSION 1.67.0
+-------------------------
+
+BUG FIXES
+
+    o Fix mapToTranscripts()/mapFromTranscripts() reporting a wrong
+      transcript/region whenever the 'transcripts' GRangesList contains
+      a zero-width (empty) element that is not its last one. The
+      internal .orderElementsByTranscription() helper was passing an
+      unfiltered per-element length vector to sequence() while its
+      'from'/'by' arguments had already been filtered to drop empty
+      elements, silently misaligning (via recycling) which positions
+      got assigned to which list element. See #54.
+
+
 CHANGES IN VERSION 1.66.0
 -------------------------
 
